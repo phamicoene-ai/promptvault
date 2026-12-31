@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Header from './components/Header';
 import { getToken, getUser } from '../lib/auth';
 
 interface Prompt {
@@ -26,6 +25,7 @@ export default function Home() {
   const [votingId, setVotingId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [user, setUser] = useState<any>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -131,6 +131,18 @@ export default function Home() {
     alert('Prompt copié ! 📋');
   };
 
+  const handleShare = (id: string) => {
+    const url = `${window.location.origin}/prompts/${id}`;
+    navigator.clipboard.writeText(url);
+    alert('Lien copié ! 🔗');
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.reload();
+  };
+
   const filteredPrompts = prompts.filter(
     (p) =>
       p.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -138,32 +150,91 @@ export default function Home() {
       p.tags.some((t) => t.toLowerCase().includes(search.toLowerCase()))
   );
 
+  const mainPrompt = filteredPrompts[0];
+  const otherPrompts = filteredPrompts.slice(1);
+
   return (
-    <>
-      <Header />
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white flex">
-        {/* SIDEBAR */}
-        <aside className="hidden lg:flex flex-col w-64 border-r border-slate-800/80 bg-slate-950/50 p-5">
-          <div className="flex items-center gap-2 mb-8">
-            <span className="text-2xl">🔒</span>
-            <div>
-              <div className="font-bold text-lg leading-tight">PromptVault</div>
-              <div className="text-[11px] text-slate-400">
-                The open-source GitHub for AI prompts
-              </div>
+    <div className="min-h-screen bg-[#0b1020] text-white flex flex-col">
+      {/* TOP HEADER */}
+      <header className="h-16 border-b border-slate-800/80 bg-[#0b1020]/90 backdrop-blur flex items-center justify-between px-6 sticky top-0 z-20">
+        <Link href="/" className="flex items-center gap-2">
+          <span className="text-2xl">🔒</span>
+          <div>
+            <div className="font-bold text-sm leading-tight">PromptVault</div>
+            <div className="text-[10px] text-slate-400 leading-tight">
+              The open-source GitHub for AI prompts
             </div>
           </div>
+        </Link>
 
+        <nav className="hidden md:flex items-center gap-6 text-sm text-slate-400">
+          <Link href="/" className="hover:text-white transition">
+            🧭 Explore
+          </Link>
+          <a href="#trending" className="hover:text-white transition">
+            📈 Trending
+          </a>
+          <a href="#categories" className="hover:text-white transition">
+            🗂️ Categories
+          </a>
+          <a href="#docs" className="hover:text-white transition">
+            📄 Docs
+          </a>
+          <a href="#pricing" className="hover:text-white transition">
+            $ Pricing
+          </a>
+        </nav>
+
+        <div className="flex items-center gap-3">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search prompts, tags, users..."
+            className="hidden lg:block bg-slate-900/80 border border-slate-700/80 rounded-lg px-4 py-2 text-sm w-64 focus:border-indigo-500 outline-none"
+          />
+
+          {user ? (
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 bg-indigo-500/20 border border-indigo-500/40 px-3 py-1.5 rounded-full text-sm">
+                <span className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center text-xs font-bold">
+                  {user.username?.charAt(0).toUpperCase() || 'U'}
+                </span>
+                <span className="font-medium">{user.username}</span>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="text-xs text-slate-400 hover:text-red-400 transition"
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                className="text-sm text-slate-300 hover:text-white px-3 py-2"
+              >
+                Login
+              </Link>
+              <Link
+                href="/register"
+                className="text-sm bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg font-medium transition"
+              >
+                Register
+              </Link>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className="flex flex-1">
+        {/* SIDEBAR */}
+        <aside className="hidden lg:flex flex-col w-64 border-r border-slate-800/80 bg-[#090d1a] p-5">
           <nav className="space-y-1 text-sm">
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/80 text-white font-medium">
               📄 All Prompts
             </div>
-            <button
-              onClick={() => setShowForm(true)}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-white transition"
-            >
-              ✨ New Prompt
-            </button>
             <button
               onClick={() => alert('Bientôt disponible !')}
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-white transition"
@@ -175,6 +246,18 @@ export default function Home() {
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-white transition"
             >
               🗂️ My Vault
+            </button>
+            <button
+              onClick={() => alert('Bientôt disponible !')}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-white transition"
+            >
+              📋 Templates
+            </button>
+            <button
+              onClick={() => alert('Bientôt disponible !')}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-white transition"
+            >
+              ⚙️ Settings
             </button>
           </nav>
 
@@ -196,15 +279,15 @@ export default function Home() {
           </div>
         </aside>
 
-        {/* MAIN */}
-        <main className="flex-1 p-6 lg:p-10 max-w-6xl mx-auto">
-          {/* TOP BAR INTERNE */}
+        {/* MAIN CONTENT */}
+        <main className="flex-1 p-6 lg:p-10 max-w-6xl mx-auto w-full">
+          {/* HERO */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
             <div>
-              <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-2">
+              <h1 className="text-4xl font-bold flex items-center gap-2">
                 🔐 PromptVault
               </h1>
-              <p className="text-slate-400 text-sm mt-1">
+              <p className="text-slate-400 mt-1">
                 The open-source GitHub for AI prompts
               </p>
               <p className="text-xs text-slate-500 mt-2">
@@ -212,21 +295,12 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search prompts, tags, users..."
-                className="bg-slate-900/80 border border-slate-700 rounded-lg px-4 py-2 text-sm w-64 focus:border-indigo-500 outline-none"
-              />
-              <button
-                onClick={() => setShowForm(!showForm)}
-                className="bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white px-5 py-2.5 rounded-lg font-medium transition shadow-lg shadow-indigo-500/20 whitespace-nowrap"
-              >
-                {showForm ? '✕ Annuler' : '+ New Prompt'}
-              </button>
-            </div>
+            <button
+              onClick={() => setShowForm(!showForm)}
+              className="bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white px-5 py-2.5 rounded-lg font-medium transition shadow-lg shadow-indigo-500/20"
+            >
+              {showForm ? '✕ Annuler' : '+ New Prompt'}
+            </button>
           </div>
 
           {/* FORMULAIRE */}
@@ -305,13 +379,13 @@ export default function Home() {
             </form>
           )}
 
-          {/* LISTE */}
+          {/* LOADING / ERROR */}
           {loading && (
-            <div className="text-slate-400 animate-pulse">
+            <div className="text-slate-400 animate-pulse mb-6">
               Chargement des prompts...
             </div>
           )}
-          {error && <p className="text-red-400">{error}</p>}
+          {error && <p className="text-red-400 mb-6">{error}</p>}
 
           {!loading && filteredPrompts.length === 0 && (
             <div className="text-center py-16 text-slate-500 border border-dashed border-slate-800 rounded-2xl">
@@ -322,78 +396,156 @@ export default function Home() {
             </div>
           )}
 
-          <div className="space-y-5">
-            {filteredPrompts.map((p) => (
-              <div
-                key={p.id}
-                className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 hover:border-indigo-500/50 transition backdrop-blur"
-              >
-                <div className="flex items-start justify-between gap-4">
+          {/* PREMIER PROMPT EN GRAND (comme maquette) */}
+          {mainPrompt && (
+            <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 mb-6 backdrop-blur">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold">{mainPrompt.title}</h2>
+                  <p className="text-slate-300 mt-2">{mainPrompt.content}</p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 mt-4">
+                {mainPrompt.tags.map((t) => (
+                  <span
+                    key={t}
+                    className="text-xs bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 px-2.5 py-1 rounded-full"
+                  >
+                    #{t}
+                  </span>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between mt-4 text-sm text-slate-400">
+                <div className="flex items-center gap-3">
+                  <span className="flex items-center gap-1.5">
+                    👤 {mainPrompt.author}
+                  </span>
+                  <button
+                    onClick={() => handleVote(mainPrompt.id)}
+                    disabled={votingId === mainPrompt.id}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition ${
+                      mainPrompt.hasVoted
+                        ? 'bg-yellow-500/20 border-yellow-500 text-yellow-400'
+                        : 'bg-slate-800/50 border-slate-700 hover:border-yellow-500 hover:text-yellow-400'
+                    }`}
+                  >
+                    <span>{mainPrompt.hasVoted ? '⭐' : '☆'}</span>
+                    <span className="font-semibold">{mainPrompt.votes}</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleCopy(mainPrompt.content)}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700 hover:border-indigo-500 text-xs transition"
+                  >
+                    📋 Copy Prompt
+                  </button>
+                  <Link
+                    href={`/prompts/${mainPrompt.id}`}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700 hover:border-indigo-500 text-xs transition"
+                  >
+                    🔀 Fork
+                  </Link>
+                  <button
+                    onClick={() => handleShare(mainPrompt.id)}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700 hover:border-indigo-500 text-xs transition"
+                  >
+                    🔗 Share
+                  </button>
+                </div>
+              </div>
+
+              {/* Prompt content dépliable */}
+              <div className="mt-4 border border-slate-800 rounded-xl overflow-hidden">
+                <button
+                  onClick={() =>
+                    setExpandedId(
+                      expandedId === mainPrompt.id ? null : mainPrompt.id
+                    )
+                  }
+                  className="w-full flex items-center justify-between px-4 py-3 bg-slate-950/60 text-sm text-slate-300 hover:bg-slate-800/40 transition"
+                >
+                  <span>📄 Prompt content</span>
+                  <span>{expandedId === mainPrompt.id ? '▲' : '▼'}</span>
+                </button>
+                {expandedId === mainPrompt.id && (
+                  <div className="px-4 py-3 text-sm text-slate-300 bg-slate-950/40 whitespace-pre-wrap">
+                    {mainPrompt.content}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* AUTRES PROMPTS EN GRILLE 3 COLONNES */}
+          {otherPrompts.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {otherPrompts.map((p) => (
+                <div
+                  key={p.id}
+                  className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 hover:border-indigo-500/50 transition backdrop-blur flex flex-col justify-between"
+                >
                   <div>
                     <Link
                       href={`/prompts/${p.id}`}
-                      className="text-xl font-semibold hover:text-indigo-400 transition"
+                      className="text-lg font-semibold hover:text-indigo-400 transition"
                     >
                       {p.title}
                     </Link>
-                    <p className="text-slate-300 mt-2 whitespace-pre-wrap">
+                    <p className="text-slate-400 text-sm mt-2 line-clamp-3">
                       {p.content}
                     </p>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-2 mt-4">
-                  {p.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="text-xs bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 px-2.5 py-1 rounded-full"
-                    >
-                      #{t}
-                    </span>
-                  ))}
-                </div>
+                  <div>
+                    <div className="flex flex-wrap gap-1.5 mt-3">
+                      {p.tags.map((t) => (
+                        <span
+                          key={t}
+                          className="text-[11px] bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 px-2 py-0.5 rounded-full"
+                        >
+                          #{t}
+                        </span>
+                      ))}
+                    </div>
 
-                <div className="flex items-center justify-between mt-5 pt-4 border-t border-slate-800/80 text-sm">
-                  <div className="flex items-center gap-4 text-slate-400">
-                    <span className="flex items-center gap-1.5">
-                      👤 {p.author}
-                    </span>
-                    <button
-                      onClick={() => handleVote(p.id)}
-                      disabled={votingId === p.id}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition ${
-                        votingId === p.id
-                          ? 'bg-yellow-500/20 border-yellow-500 text-yellow-400 cursor-wait'
-                          : p.hasVoted
-                            ? 'bg-yellow-500/20 border-yellow-500 text-yellow-400 hover:bg-yellow-500/30'
-                            : 'bg-slate-800/50 border-slate-700 hover:bg-yellow-500/20 hover:border-yellow-500 hover:text-yellow-400'
-                      }`}
-                    >
-                      <span>{p.hasVoted ? '⭐' : '☆'}</span>
-                      <span className="font-semibold">{p.votes}</span>
-                    </button>
-                  </div>
+                    <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-400">
+                      <button
+                        onClick={() => handleVote(p.id)}
+                        className={`flex items-center gap-1 ${
+                          p.hasVoted ? 'text-yellow-400' : 'hover:text-yellow-400'
+                        }`}
+                      >
+                        <span>{p.hasVoted ? '⭐' : '☆'}</span>
+                        <span>{p.votes}</span>
+                      </button>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleCopy(p.content)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700 hover:border-indigo-500 text-xs transition"
-                    >
-                      📋 Copy Prompt
-                    </button>
-                    <Link
-                      href={`/prompts/${p.id}`}
-                      className="px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700 hover:border-indigo-500 text-xs transition"
-                    >
-                      ↗ Voir
-                    </Link>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleCopy(p.content)}
+                          className="hover:text-white transition"
+                        >
+                          Copy
+                        </button>
+                        <span>·</span>
+                        <Link
+                          href={`/prompts/${p.id}`}
+                          className="hover:text-white transition"
+                        >
+                          Voir
+                        </Link>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </main>
       </div>
-    </>
+    </div>
   );
 }
