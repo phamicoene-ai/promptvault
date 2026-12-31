@@ -168,21 +168,36 @@ export default function Home() {
         </Link>
 
         <nav className="hidden md:flex items-center gap-6 text-sm text-slate-400">
-          <Link href="/" className="hover:text-white transition">
+          <button
+            onClick={() => alert('Bientôt disponible !')}
+            className="hover:text-white transition"
+          >
             🧭 Explore
-          </Link>
-          <a href="#trending" className="hover:text-white transition">
+          </button>
+          <button
+            onClick={() => alert('Bientôt disponible !')}
+            className="hover:text-white transition"
+          >
             📈 Trending
-          </a>
-          <a href="#categories" className="hover:text-white transition">
+          </button>
+          <button
+            onClick={() => alert('Bientôt disponible !')}
+            className="hover:text-white transition"
+          >
             🗂️ Categories
-          </a>
-          <a href="#docs" className="hover:text-white transition">
+          </button>
+          <button
+            onClick={() => alert('Bientôt disponible !')}
+            className="hover:text-white transition"
+          >
             📄 Docs
-          </a>
-          <a href="#pricing" className="hover:text-white transition">
+          </button>
+          <button
+            onClick={() => alert('Bientôt disponible !')}
+            className="hover:text-white transition"
+          >
             $ Pricing
-          </a>
+          </button>
         </nav>
 
         <div className="flex items-center gap-3">
