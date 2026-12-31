@@ -24,8 +24,9 @@ export default function Home() {
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [votingId, setVotingId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [user, setUser] = useState<any>(null);
 
-  // Form state
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [tagsInput, setTagsInput] = useState('');
@@ -49,6 +50,7 @@ export default function Home() {
   };
 
   useEffect(() => {
+    setUser(getUser());
     load();
   }, []);
 
@@ -64,7 +66,7 @@ export default function Home() {
         .filter((t) => t.length > 0);
 
       const token = getToken();
-      const user = getUser();
+      const currentUser = getUser();
 
       const res = await fetch(`${API}/api/prompts`, {
         method: 'POST',
@@ -76,7 +78,7 @@ export default function Home() {
           title: title.trim(),
           content: content.trim(),
           tags,
-          author: user?.username || author.trim() || 'anonymous',
+          author: currentUser?.username || author.trim() || 'anonymous',
         }),
       });
 
@@ -112,12 +114,9 @@ export default function Home() {
       if (!res.ok) throw new Error('Erreur vote');
 
       const data = await res.json();
-
       setPrompts((prev) =>
         prev.map((p) =>
-          p.id === id
-            ? { ...p, votes: data.votes, hasVoted: data.hasVoted }
-            : p
+          p.id === id ? { ...p, votes: data.votes, hasVoted: data.hasVoted } : p
         )
       );
     } catch (e) {
@@ -127,34 +126,116 @@ export default function Home() {
     }
   };
 
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    alert('Prompt copié ! 📋');
+  };
+
+  const filteredPrompts = prompts.filter(
+    (p) =>
+      p.title.toLowerCase().includes(search.toLowerCase()) ||
+      p.content.toLowerCase().includes(search.toLowerCase()) ||
+      p.tags.some((t) => t.toLowerCase().includes(search.toLowerCase()))
+  );
+
   return (
     <>
       <Header />
-      <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 text-white p-8">
-        <div className="max-w-4xl mx-auto">
-          {/* HEADER */}
-          <div className="flex items-center justify-between mb-8">
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white flex">
+        {/* SIDEBAR */}
+        <aside className="hidden lg:flex flex-col w-64 border-r border-slate-800/80 bg-slate-950/50 p-5">
+          <div className="flex items-center gap-2 mb-8">
+            <span className="text-2xl">🔒</span>
             <div>
-              <h1 className="text-4xl font-bold mb-2">🔐 PromptVault</h1>
-              <p className="text-slate-400">
+              <div className="font-bold text-lg leading-tight">PromptVault</div>
+              <div className="text-[11px] text-slate-400">
                 The open-source GitHub for AI prompts
-              </p>
+              </div>
+            </div>
+          </div>
+
+          <nav className="space-y-1 text-sm">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/80 text-white font-medium">
+              📄 All Prompts
             </div>
             <button
-              onClick={() => setShowForm(!showForm)}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium transition"
+              onClick={() => setShowForm(true)}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-white transition"
             >
-              {showForm ? '✕ Annuler' : '+ New Prompt'}
+              ✨ New Prompt
             </button>
+            <button
+              onClick={() => alert('Bientôt disponible !')}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-white transition"
+            >
+              ⭐ Starred
+            </button>
+            <button
+              onClick={() => alert('Bientôt disponible !')}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-white transition"
+            >
+              🗂️ My Vault
+            </button>
+          </nav>
+
+          <div className="mt-8">
+            <div className="text-xs uppercase tracking-wider text-slate-500 mb-3">
+              Trending Tags
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {['test', 'demo', 'gpt4', 'midjourney'].map((tag) => (
+                <button
+                  key={tag}
+                  onClick={() => setSearch(tag)}
+                  className="text-xs px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 hover:border-indigo-500 transition"
+                >
+                  #{tag}
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        {/* MAIN */}
+        <main className="flex-1 p-6 lg:p-10 max-w-6xl mx-auto">
+          {/* TOP BAR INTERNE */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+            <div>
+              <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-2">
+                🔐 PromptVault
+              </h1>
+              <p className="text-slate-400 text-sm mt-1">
+                The open-source GitHub for AI prompts
+              </p>
+              <p className="text-xs text-slate-500 mt-2">
+                {prompts.length} Prompt{prompts.length > 1 ? 's' : ''} • Open Source
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search prompts, tags, users..."
+                className="bg-slate-900/80 border border-slate-700 rounded-lg px-4 py-2 text-sm w-64 focus:border-indigo-500 outline-none"
+              />
+              <button
+                onClick={() => setShowForm(!showForm)}
+                className="bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white px-5 py-2.5 rounded-lg font-medium transition shadow-lg shadow-indigo-500/20 whitespace-nowrap"
+              >
+                {showForm ? '✕ Annuler' : '+ New Prompt'}
+              </button>
+            </div>
           </div>
 
           {/* FORMULAIRE */}
           {showForm && (
             <form
               onSubmit={handleSubmit}
-              className="bg-slate-800/50 border border-slate-700 rounded-lg p-6 mb-8 space-y-4"
+              className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 mb-8 space-y-4 backdrop-blur"
             >
-              <h2 className="text-xl font-semibold mb-4">
+              <h2 className="text-xl font-semibold mb-2">
                 Créer un nouveau prompt
               </h2>
 
@@ -167,7 +248,7 @@ export default function Home() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Ex: Code Review Expert"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-blue-500 outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 focus:border-indigo-500 outline-none"
                   required
                 />
               </div>
@@ -181,12 +262,12 @@ export default function Home() {
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Ex: Tu es un développeur senior..."
                   rows={4}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-blue-500 outline-none resize-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 focus:border-indigo-500 outline-none resize-none"
                   required
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-slate-400 mb-1">
                     Tags (séparés par virgule)
@@ -196,7 +277,7 @@ export default function Home() {
                     value={tagsInput}
                     onChange={(e) => setTagsInput(e.target.value)}
                     placeholder="code, review, dev"
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-blue-500 outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 focus:border-indigo-500 outline-none"
                   />
                 </div>
 
@@ -209,7 +290,7 @@ export default function Home() {
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
                     placeholder="Ton nom"
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-blue-500 outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 focus:border-indigo-500 outline-none"
                   />
                 </div>
               </div>
@@ -217,7 +298,7 @@ export default function Home() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2.5 rounded-lg font-medium transition"
+                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-5 py-3 rounded-lg font-medium transition"
               >
                 {submitting ? 'Création...' : '✦ Créer le prompt'}
               </button>
@@ -225,47 +306,58 @@ export default function Home() {
           )}
 
           {/* LISTE */}
-          {loading && <p className="text-slate-400">Chargement...</p>}
+          {loading && (
+            <div className="text-slate-400 animate-pulse">
+              Chargement des prompts...
+            </div>
+          )}
           {error && <p className="text-red-400">{error}</p>}
 
-          {!loading && prompts.length === 0 && (
-            <div className="text-center py-12 text-slate-500">
-              <p className="text-lg mb-2">Aucun prompt pour l'instant</p>
+          {!loading && filteredPrompts.length === 0 && (
+            <div className="text-center py-16 text-slate-500 border border-dashed border-slate-800 rounded-2xl">
+              <p className="text-lg mb-2">Aucun prompt trouvé</p>
               <p className="text-sm">
                 Clique sur "+ New Prompt" pour créer le premier !
               </p>
             </div>
           )}
 
-          <div className="space-y-4">
-            {prompts.map((p) => (
+          <div className="space-y-5">
+            {filteredPrompts.map((p) => (
               <div
                 key={p.id}
-                className="bg-slate-800/50 border border-slate-700 rounded-lg p-5 hover:border-slate-500 transition"
+                className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 hover:border-indigo-500/50 transition backdrop-blur"
               >
-                <Link
-                  href={`/prompts/${p.id}`}
-                  className="block text-xl font-semibold mb-2 hover:text-blue-400 transition"
-                >
-                  {p.title}
-                </Link>
-
-                <p className="text-slate-300 mb-3 whitespace-pre-wrap">
-                  {p.content}
-                </p>
-
-                <div className="flex items-center justify-between text-sm">
-                  <div className="flex gap-2 flex-wrap">
-                    {p.tags.map((t) => (
-                      <span key={t} className="bg-slate-700 px-2 py-1 rounded">
-                        #{t}
-                      </span>
-                    ))}
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <Link
+                      href={`/prompts/${p.id}`}
+                      className="text-xl font-semibold hover:text-indigo-400 transition"
+                    >
+                      {p.title}
+                    </Link>
+                    <p className="text-slate-300 mt-2 whitespace-pre-wrap">
+                      {p.content}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-4 text-slate-400">
-                    <span>👤 {p.author}</span>
+                </div>
 
-                    {/* BOUTON VOTE ⭐ */}
+                <div className="flex flex-wrap items-center gap-2 mt-4">
+                  {p.tags.map((t) => (
+                    <span
+                      key={t}
+                      className="text-xs bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 px-2.5 py-1 rounded-full"
+                    >
+                      #{t}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between mt-5 pt-4 border-t border-slate-800/80 text-sm">
+                  <div className="flex items-center gap-4 text-slate-400">
+                    <span className="flex items-center gap-1.5">
+                      👤 {p.author}
+                    </span>
                     <button
                       onClick={() => handleVote(p.id)}
                       disabled={votingId === p.id}
@@ -274,20 +366,34 @@ export default function Home() {
                           ? 'bg-yellow-500/20 border-yellow-500 text-yellow-400 cursor-wait'
                           : p.hasVoted
                             ? 'bg-yellow-500/20 border-yellow-500 text-yellow-400 hover:bg-yellow-500/30'
-                            : 'bg-slate-700/50 border-slate-600 hover:bg-yellow-500/20 hover:border-yellow-500 hover:text-yellow-400'
+                            : 'bg-slate-800/50 border-slate-700 hover:bg-yellow-500/20 hover:border-yellow-500 hover:text-yellow-400'
                       }`}
-                      title={p.hasVoted ? 'Retirer mon vote' : 'Voter pour ce prompt'}
                     >
                       <span>{p.hasVoted ? '⭐' : '☆'}</span>
                       <span className="font-semibold">{p.votes}</span>
                     </button>
                   </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleCopy(p.content)}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700 hover:border-indigo-500 text-xs transition"
+                    >
+                      📋 Copy Prompt
+                    </button>
+                    <Link
+                      href={`/prompts/${p.id}`}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700 hover:border-indigo-500 text-xs transition"
+                    >
+                      ↗ Voir
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
     </>
   );
 }
